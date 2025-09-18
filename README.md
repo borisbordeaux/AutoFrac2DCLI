@@ -21,28 +21,19 @@ make -j {NB_CORES}
 ### Program
 
 ```bash
-./AutoFrac2DCli [-a] [-c] [-i N] [-l path] filename
-  filename   path to the input file
-  -a         automatic position of intern control points
-  -c         use cubic bezier curves, default is quadratic
-  -i N       nb iterations of subdivision points, default is 0
-  -l path    path to the lib folder with an ending '/', default is "library/"
+./AutoFrac2DCli [-a] [-c N] [-b N] filename
+  filename     path to the input file
+  -a           automatic position of intern control points
+  -c N         number of control points of Cantor edges (2 <= N <= 4), default is 2
+  -b N         number of control points of Bezier edges (2 <= N <= 4), default is 3
 ```
 
 The input file defines parameters of a fractal topology.  
-The parameter `-a` allows automatic position of intern control points of Bézier curves depending on the extremities positions.  
-The parameter `-c` makes the Bézier curves cubic, otherwise they are quadratic.  
-The parameter `-i` indicates the number of iterations to place automatically the subdivision points.  
-The parameter `-l` indicates the location of the library folder.
+The parameter `-a` allows automatic position of intern control points of edges depending on their extremities positions.  
+The parameter `-b` indicates the number of control points used by Bezier edges.  
+The parameter `-c` indicates the number of control points used by Cantor edges.  
 
 You can use the `example/simple.txt` file with the `-a` option. The file contains the coordinates for all cell's corners, not for intern control points.
-
-### Library
-
-If the library folder contains saved matrices of some fractal cells, it will load it into the output file.  
-When executing the output file, it saves the matrices that were not available at the moment of creation of the file into a folder named `library` in the same directory of the output file.
-If matrices were already saved before the execution of the file, they will be overwritten.
-To avoid this behavior, recreate the output file.
 
 ## The input file
 
@@ -88,7 +79,7 @@ A constraint definition has the form `F1.E1 / F2.E2`, where:
 - `F1` is the index of the first face.
 - `E1` is the index of the edge of the first face.
 - `F2` is the index of the second face.
-- `E2` is the index of the edge of the second face. 
+- `E2` is the index of the edge of the second face.
 
 A position has the form `x y`, where `x` and `y` can be float numbers.  
 They are in a specific order. Face by face, it starts by the position of the vertices of the edge 0. Then follows the positions for the vertices in counterclockwise order.

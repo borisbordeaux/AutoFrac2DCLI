@@ -12,12 +12,13 @@ enum class EdgeType {
 };
 
 enum class CantorType {
-    Classic_Cantor,
+    Linear_Cantor,
     Quadratic_Cantor,
     Cubic_Cantor
 };
 
 enum class BezierType {
+    Linear_Bezier,
     Quadratic_Bezier,
     Cubic_Bezier
 };
@@ -47,8 +48,8 @@ public:
 
     [[nodiscard]] std::string toString() const;
 
-    std::size_t nbControlPoints(BezierType bezierType, CantorType cantorType) const;
-    std::size_t nbInternControlPoints(BezierType bezierType, CantorType cantorType) const;
+    std::size_t nbControlPoints(frac::BezierType bezierType, frac::CantorType cantorType) const;
+    std::size_t nbInternControlPoints(frac::BezierType bezierType, frac::CantorType cantorType) const;
 
 private:
     frac::EdgeType m_edgeType;

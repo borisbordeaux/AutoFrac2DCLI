@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "fractal/face.h"
+#include "face.h"
 #include "utils/set.h"
 
 namespace frac {

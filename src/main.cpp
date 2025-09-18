@@ -33,31 +33,45 @@ std::string getCmdOption(int argc, char* argv[], std::string const& option) {
 }
 
 void printHelp() {
-    std::cout << "usage: ./AutoFrac2DCli [-a] [-c] [-i N] [-l path] filename" << std::endl;
+    std::cout << "usage: ./AutoFrac2DCli [-a] [-c N] [-b N] filename" << std::endl;
     std::cout << "\tfilename\t\t path to the input file" << std::endl;
     std::cout << "\t-a      \t\t automatic position of intern control points" << std::endl;
-    std::cout << "\t-c      \t\t use cubic bezier curves, default is quadratic" << std::endl;
-    std::cout << "\t-i N    \t\t nb iterations of subdivision points, default is 0" << std::endl;
-    std::cout << "\t-l path \t\t path to the lib folder with an end '/', default is \"library/\"" << std::endl;
+    std::cout << "\t-c N    \t\t number of control points of Cantor edges (2 <= N <= 4), default is 2" << std::endl;
+    std::cout << "\t-b N    \t\t number of control points of Bezier edges (2 <= N <= 4), default is 3" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
     std::string filename = argv[argc - 1];
     bool autoCoord = optionExists(argc, argv, "-a");
-    bool cubicBezier = optionExists(argc, argv, "-c");
-    bool iterAutoSubs = optionExists(argc, argv, "-i");
-    bool libPath = optionExists(argc, argv, "-l");
-    unsigned int nbIterAutoSubs = iterAutoSubs ? std::stoul(getCmdOption(argc, argv, "-i")) : 0;
-    std::string libraryPath = libPath ? getCmdOption(argc, argv, "-l") : "library/";
+    bool definedCantor = optionExists(argc, argv, "-c");
+    bool definedBezier = optionExists(argc, argv, "-b");
+    std::string nbControlPointsCantor = definedCantor ? getCmdOption(argc, argv, "-c") : "2";
+    std::string nbControlPointsBezier = definedBezier ? getCmdOption(argc, argv, "-b") : "3";
 
-    int expectedParams = 1 + (autoCoord ? 1 : 0) + (cubicBezier ? 1 : 0) + (iterAutoSubs ? 2 : 0) + (libPath ? 2 : 0) + 1;
+    int expectedParams = 1 + (autoCoord ? 1 : 0) + (definedCantor ? 2 : 0) + (definedBezier ? 2 : 0) + 1;
 
     if (expectedParams != argc) {
         printHelp();
         return 1;
     }
 
-    if (cubicBezier) {
+    frac::CantorType cantorType = frac::CantorType::Linear_Cantor;
+    if (nbControlPointsCantor == "3") {
+        cantorType = frac::CantorType::Quadratic_Cantor;
+        std::cout << "Quadratic Cantor, ";
+    } else if (nbControlPointsCantor == "4") {
+        cantorType = frac::CantorType::Cubic_Cantor;
+        std::cout << "Cubic Cantor, ";
+    } else {
+        std::cout << "Linear Cantor, ";
+    }
+
+    frac::BezierType bezierType = frac::BezierType::Quadratic_Bezier;
+    if (nbControlPointsBezier == "2") {
+        bezierType = frac::BezierType::Linear_Bezier;
+        std::cout << "Linear Bezier, ";
+    } else if (nbControlPointsBezier == "4") {
+        bezierType = frac::BezierType::Cubic_Bezier;
         std::cout << "Cubic Bezier, ";
     } else {
         std::cout << "Quadratic Bezier, ";
@@ -69,7 +83,7 @@ int main(int argc, char* argv[]) {
         std::cout << "Intern points not auto, ";
     }
 
-    std::cout << nbIterAutoSubs << " iterations of spring–mass system, library path " << libraryPath << ", file " << filename << std::endl;
+    std::cout << "File is " << filename << std::endl;
 
     std::vector<frac::Face> faces;
     std::vector<frac::Adjacency> constraints;
@@ -115,29 +129,23 @@ int main(int argc, char* argv[]) {
         std::cout << f.name() << std::endl;
     }
 
-    frac::Structure structure(faces, cubicBezier ? frac::BezierType::Cubic_Bezier : frac::BezierType::Quadratic_Bezier, frac::CantorType::Classic_Cantor);
+    frac::Structure structure(faces, bezierType, cantorType);
     for (frac::Adjacency const& adj: constraints) {
         structure.addAdjacency(adj);
     }
 
-    //fill coordinates
+    // fill coordinates
     std::size_t currentReadCoord = 0;
     for (std::size_t i = 0; i < faces.size(); i++) {
         coords.emplace_back();
         for (std::size_t j = 0; j < faces[i].constData().size(); j++) {
             coords[i].emplace_back(readCoords[currentReadCoord]);
             currentReadCoord++;
-            if (faces[i][j].edgeType() == frac::EdgeType::BEZIER) {
+            std::size_t nbInternCtrlPts = faces[i][j].nbInternControlPoints(bezierType, cantorType);
+            for (std::size_t nb = 0; nb < nbInternCtrlPts; nb++) {
                 if (autoCoord) {
-                    if (cubicBezier) {
-                        coords[i].emplace_back(); // emplace default coord for intern control point, will be better placed after
-                    }
                     coords[i].emplace_back(); // emplace default coord for intern control point, will be better placed after
                 } else {
-                    if (cubicBezier) {
-                        coords[i].emplace_back(readCoords[currentReadCoord]);
-                        currentReadCoord++;
-                    }
                     coords[i].emplace_back(readCoords[currentReadCoord]);
                     currentReadCoord++;
                 }
@@ -145,14 +153,17 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    //fill intern control points coordinates
+    // fill intern control points coordinates
     if (autoCoord) {
         for (std::size_t i = 0; i < faces.size(); i++) {
             int nbCtrlPts = static_cast<int>(coords[i].size());
             bool firstInternCP = true;
             for (int j = 0; j < static_cast<int>(coords[i].size()); j++) {
                 if (structure.isInternControlPoint(j, i)) {
-                    if (structure.bezierType() == frac::BezierType::Cubic_Bezier) {
+                    std::pair<std::size_t, std::size_t> indices = faces[i].indexControlPointOfEdge(j, bezierType, cantorType);
+                    std::size_t indexEdge = indices.second;
+                    std::vector<std::size_t> controlPointsOfEdge = faces[i].controlPointIndices(indexEdge, bezierType, cantorType, false);
+                    if (controlPointsOfEdge.size() == 4) {
                         if (firstInternCP) {
                             frac::Point2D P0 = coords[i][j - 1];
                             frac::Point2D P1 = coords[i][(j + 2) % nbCtrlPts];
@@ -174,21 +185,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    //shift coordinates of control points for faces with an offset
-    for (std::size_t i = 0; i < faces.size(); i++) {
-        std::size_t offset = faces[i].offset();
-        for (std::size_t j = 0; j < offset; j++) {
-            coords[i] = frac::utils::shiftVector(coords[i]);
-            if (faces[i][j].edgeType() == frac::EdgeType::BEZIER) {
-                coords[i] = frac::utils::shiftVector(coords[i]);
-                if (structure.bezierType() == frac::BezierType::Cubic_Bezier) {
-                    coords[i] = frac::utils::shiftVector(coords[i]);
-                }
-            }
-        }
-    }
-
-    frac::StructurePrinter printer(structure, true, "output.py", nbIterAutoSubs, libraryPath, coords);
+    frac::StructurePrinter printer(structure, true, "output.py", coords);
     printer.exportStruct();
     std::cout << "Structure exported to file output.py" << std::endl;
     return 0;
