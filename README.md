@@ -1,6 +1,6 @@
 # AutoFrac2DCLI
 
-CLI software that takes an input file as parameter of a fractal structure and exports it in a python script file that can be interpreted by another software (link coming soon...).
+CLI software that takes an input file as parameter of a fractal structure and exports it in a python script file that can be interpreted by the fractal modeler Moditere, available here: https://sourcesup.renater.fr/projects/moditere/.
 
 ## How to build
 
