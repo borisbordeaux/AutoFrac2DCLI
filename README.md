@@ -1,4 +1,4 @@
-# AutoFrac2DCLI
+# AutoFrac-CLI
 
 CLI software that takes an input file as parameter of a fractal structure and exports it in a python script file that can be interpreted by the fractal modeler Moditere, available here: https://sourcesup.renater.fr/projects/moditere/.
 
@@ -8,8 +8,8 @@ Clone this repo and build it with CMake.
 Replace `{NB_CORES}` by the number of cores you want to use to compile the project.
 
 ```bash
-git clone https://github.com/borisbordeaux/AutoFrac2DCLI.git
-cd AutoFrac2DCLI
+git clone https://github.com/borisbordeaux/AutoFrac-CLI.git
+cd AutoFrac-CLI
 mkdir build
 cd build
 cmake ..
@@ -21,7 +21,7 @@ make -j {NB_CORES}
 ### Program
 
 ```bash
-./AutoFrac2DCli [-a] [-c N] [-b N] filename
+./AutoFrac-Cli [-a] [-c N] [-b N] filename
   filename     path to the input file
   -a           automatic position of intern control points
   -c N         number of control points of Cantor edges (2 <= N <= 4), default is 2
